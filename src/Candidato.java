@@ -1,10 +1,10 @@
 public class Candidato {
-    String nome;
-    String numero;
-    Partido partido;
-    String cargo;
+    private String nome;
+    private String numero;
+    private Partido partido;
+    private Cargo cargo;
 
-    public Candidato(String nome, String numero, Partido partido, String cargo) {
+    public Candidato(String nome, String numero, Partido partido, Cargo cargo) {
         this.nome = nome;
         this.numero = numero;
         this.partido = partido;
@@ -35,11 +35,11 @@ public class Candidato {
         this.partido = partido;
     }
 
-    public String getCargo() {
+    public Cargo getCargo() {
         return cargo;
     }
 
-    public void setCargo(String cargo) {
+    public void setCargo(Cargo cargo) {
         this.cargo = cargo;
     }
 }

@@ -1,7 +1,7 @@
 public class Partido {
-    String nome;
-    String sigla;
-    String numero;
+    private String nome;
+    private String sigla;
+    private String numero;
 
     public Partido(String nome, String sigla, String numero) {
         this.nome = nome;
