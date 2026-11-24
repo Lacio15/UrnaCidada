@@ -1,4 +1,5 @@
 public class Voto {
+
     private Cargo cargo;
     private String numeroDigitado;
     private TipoVoto tipoVoto;

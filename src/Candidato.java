@@ -1,4 +1,5 @@
 public class Candidato {
+
     private String nome;
     private String numero;
     private Partido partido;

@@ -1,4 +1,5 @@
 public enum Cargo {
+
     DEPUTADO("Deputado Federal", 4, 1),
     PRESIDENTE("Presidente", 2, 2);
 
