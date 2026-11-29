@@ -8,10 +8,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Persistência local utilizando SQLite.
- * O arquivo do banco é criado automaticamente em dados/urna.db.
- */
 public class BancoLocal implements BancoDados {
 
     private final Connection conexao;

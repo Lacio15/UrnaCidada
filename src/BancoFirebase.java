@@ -12,12 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Persistência em nuvem utilizando Firebase Firestore.
- *
- * A credencial deve ser configurada fora do código por meio de
- * GOOGLE_APPLICATION_CREDENTIALS, apontando para o JSON da conta de serviço.
- */
 public class BancoFirebase implements BancoDados {
 
     private final Firestore banco;
