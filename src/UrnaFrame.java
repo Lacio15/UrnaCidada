@@ -334,15 +334,15 @@ public class UrnaFrame extends JFrame {
             return;
 
         } else if (candidatoEncontrado == null) {
-            mensagem = "Número não encontrado.\\n\\n"
+            mensagem = "Número não encontrado.\n\n"
                     + "Confirma o voto nulo?";
 
         } else {
             mensagem = "Candidato: " + candidatoEncontrado.getNome()
-                    + "\\nPartido: " + candidatoEncontrado.getPartido().getNome()
-                    + "\\nSigla: " + candidatoEncontrado.getPartido().getSigla()
-                    + "\\nCargo: " + cargo.getDescricao()
-                    + "\\n\\nConfirma este voto?";
+                    + "\nPartido: " + candidatoEncontrado.getPartido().getNome()
+                    + "\nSigla: " + candidatoEncontrado.getPartido().getSigla()
+                    + "\nCargo: " + cargo.getDescricao()
+                    + "\n\nConfirma este voto?";
         }
 
         int resposta = JOptionPane.showConfirmDialog(
@@ -417,8 +417,8 @@ public class UrnaFrame extends JFrame {
 
                     JOptionPane.showMessageDialog(
                             UrnaFrame.this,
-                            "Não foi possível salvar o voto.\\n"
-                                    + "O voto não foi avançado.\\n\\n"
+                            "Não foi possível salvar o voto.\n"
+                                    + "O voto não foi avançado.\n\n"
                                     + causa.getMessage(),
                             "Erro ao registrar voto",
                             JOptionPane.ERROR_MESSAGE
