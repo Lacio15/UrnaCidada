@@ -1,20 +1,53 @@
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import java.io.FileInputStream;
 import java.util.List;
-
-import com.google.auth.oauth2.GoogleCredentials;
-import com.google.cloud.firestore.Firestore;
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.FirebaseOptions;
-import com.google.firebase.cloud.FirestoreClient;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        Firestore banco = conectarFirebase();
+        String[] opcoes = {
+                "Local (SQLite)",
+                "Firebase (Firestore)"
+        };
 
-        if (banco == null) {
+        int escolha = JOptionPane.showOptionDialog(
+                null,
+                "Escolha onde os votos serão armazenados:",
+                "Urna Cidadã - Modo de execução",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                opcoes,
+                opcoes[0]
+        );
+
+        if (escolha == JOptionPane.CLOSED_OPTION) {
+            return;
+        }
+
+        BancoDados banco;
+
+        try {
+            if (escolha == 0) {
+                banco = new BancoLocal();
+                System.out.println("Banco local SQLite conectado.");
+            } else {
+                banco = new BancoFirebase();
+                System.out.println("Firebase conectado com sucesso!");
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(
+                    null,
+                    "Não foi possível iniciar o armazenamento escolhido.\n\n"
+                            + e.getMessage()
+                            + (escolha == 1
+                            ? "\n\nVerifique a variável GOOGLE_APPLICATION_CREDENTIALS."
+                            : ""),
+                    "Erro de conexão",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            e.printStackTrace();
             return;
         }
 
@@ -43,106 +76,26 @@ public class Main {
         );
 
         List<Candidato> candidatos = List.of(
+                new Candidato("Lara Monteiro", "13", pma, Cargo.PRESIDENTE),
+                new Candidato("Bruno Azevedo", "1301", pma, Cargo.DEPUTADO),
+                new Candidato("Camila Nunes", "1302", pma, Cargo.DEPUTADO),
 
-                new Candidato(
-                        "Lara Monteiro", "13",
-                        pma, Cargo.PRESIDENTE
-                ),
+                new Candidato("Rafael Dantas", "27", pci, Cargo.PRESIDENTE),
+                new Candidato("Helena Prado", "2701", pci, Cargo.DEPUTADO),
+                new Candidato("Caio Tavares", "2702", pci, Cargo.DEPUTADO),
 
-                new Candidato(
-                        "Bruno Azevedo", "1301",
-                        pma, Cargo.DEPUTADO
-                ),
+                new Candidato("Marina Valença", "38", pce, Cargo.PRESIDENTE),
+                new Candidato("Diego Farias", "3801", pce, Cargo.DEPUTADO),
+                new Candidato("Beatriz Lemos", "3802", pce, Cargo.DEPUTADO),
 
-                new Candidato(
-                        "Camila Nunes", "1302",
-                        pma, Cargo.DEPUTADO
-                ),
-
-                new Candidato(
-                        "Rafael Dantas", "27",
-                        pci, Cargo.PRESIDENTE
-                ),
-
-                new Candidato(
-                        "Helena Prado", "2701",
-                        pci, Cargo.DEPUTADO
-                ),
-
-                new Candidato(
-                        "Caio Tavares", "2702",
-                        pci, Cargo.DEPUTADO
-                ),
-
-                new Candidato(
-                        "Marina Valença", "38",
-                        pce, Cargo.PRESIDENTE
-                ),
-
-                new Candidato(
-                        "Diego Farias", "3801",
-                        pce, Cargo.DEPUTADO
-                ),
-
-                new Candidato(
-                        "Beatriz Lemos", "3802",
-                        pce, Cargo.DEPUTADO
-                ),
-
-                new Candidato(
-                        "André Vasconcelos", "49",
-                        pct, Cargo.PRESIDENTE
-                ),
-
-                new Candidato(
-                        "Júlia Barreto", "4901",
-                        pct, Cargo.DEPUTADO
-                ),
-
-                new Candidato(
-                        "Mateus Rocha", "4902",
-                        pct, Cargo.DEPUTADO
-                )
+                new Candidato("André Vasconcelos", "49", pct, Cargo.PRESIDENTE),
+                new Candidato("Júlia Barreto", "4901", pct, Cargo.DEPUTADO),
+                new Candidato("Mateus Rocha", "4902", pct, Cargo.DEPUTADO)
         );
 
         SwingUtilities.invokeLater(() -> {
-
             UrnaFrame urna = new UrnaFrame(candidatos, banco);
-
             urna.setVisible(true);
-
         });
-    }
-
-    private static Firestore conectarFirebase() {
-
-        String caminhoJson =
-                "C:/firebase key/urnacidada-59a11-firebase-adminsdk-fbsvc-543d67f5d6.json";
-
-        try (FileInputStream arquivo =
-                     new FileInputStream(caminhoJson)) {
-
-            GoogleCredentials credenciais =
-                    GoogleCredentials.fromStream(arquivo);
-
-            FirebaseOptions opcoes = FirebaseOptions.builder()
-                    .setCredentials(credenciais)
-                    .build();
-
-            FirebaseApp.initializeApp(opcoes);
-
-            Firestore banco = FirestoreClient.getFirestore();
-
-            System.out.println("Firebase conectado com sucesso!");
-
-            return banco;
-
-        } catch (Exception e) {
-
-            System.out.println("Erro ao conectar com Firebase:");
-            e.printStackTrace();
-
-            return null;
-        }
     }
 }
