@@ -1,12 +1,22 @@
 public class Partido {
 
-    private String nome;
-    private String sigla;
-    private String numero;
+    private final String nome;
+    private final String sigla;
+    private final String numero;
 
     public Partido(String nome, String sigla, String numero) {
-        this.nome = nome;
-        this.sigla = sigla;
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("O nome do partido é obrigatório.");
+        }
+        if (sigla == null || sigla.isBlank()) {
+            throw new IllegalArgumentException("A sigla do partido é obrigatória.");
+        }
+        if (numero == null || !numero.matches("\\d{2}")) {
+            throw new IllegalArgumentException("O número do partido deve conter exatamente 2 dígitos.");
+        }
+
+        this.nome = nome.trim();
+        this.sigla = sigla.trim().toUpperCase();
         this.numero = numero;
     }
 
@@ -14,23 +24,11 @@ public class Partido {
         return nome;
     }
 
-    public void setNome(String nome) {
-        this.nome = nome;
-    }
-
     public String getSigla() {
         return sigla;
     }
 
-    public void setSigla(String sigla) {
-        this.sigla = sigla;
-    }
-
     public String getNumero() {
         return numero;
-    }
-
-    public void setNumero(String numero) {
-        this.numero = numero;
     }
 }
