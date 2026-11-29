@@ -1,7 +1,7 @@
 public enum Cargo {
 
-    DEPUTADO("Deputado Federal", 4, 1),
-    PRESIDENTE("Presidente", 2, 2);
+    PRESIDENTE("Presidente", 2, 1),
+    DEPUTADO("Deputado Federal", 4, 2);
 
     private final String descricao;
     private final int qtdDigitos;
