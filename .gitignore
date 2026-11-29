@@ -28,3 +28,12 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Banco de dados local ###
+/dados/*.db
+/dados/*.db-shm
+/dados/*.db-wal
+
+### Credenciais Firebase ###
+*.json
+!pom.json
