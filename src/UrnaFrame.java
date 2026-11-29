@@ -6,22 +6,38 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Janela principal da Urna Cidadã.
+ *
+ * Controla a interface gráfica e o fluxo de votação dos cargos
+ * cadastrados no enum Cargo. Recebe a lista de candidatos e uma
+ * implementação de BancoDados, sem depender de um banco específico.
+ *
+ * A classe também mantém os votos registrados durante a execução
+ * e realiza a gravação em segundo plano para não bloquear a interface.
+ */
 public class UrnaFrame extends JFrame {
 
+    // Dados utilizados durante a votação.
     private final List<Candidato> candidatos;
     private final List<Voto> votos = new ArrayList<>();
     private final BancoDados banco;
 
+    // Armazena os dígitos informados pelo eleitor.
     private final StringBuilder numero = new StringBuilder();
 
+    // Índice do cargo atual na sequência definida por Cargo.values().
     private int etapa = 0;
 
+    // Estados que controlam as ações permitidas na urna.
     private boolean votoBranco = false;
     private boolean votacaoConcluida = false;
     private boolean salvando = false;
 
+    // Candidato correspondente ao número digitado, quando encontrado.
     private Candidato candidatoEncontrado;
 
+    // Componentes da interface que são atualizados durante a votação.
     private final JLabel cargoLabel = new JLabel();
 
     private final JPanel painelDigitos =
@@ -31,6 +47,16 @@ public class UrnaFrame extends JFrame {
     private final JLabel partidoLabel = new JLabel();
     private final JLabel mensagemLabel = new JLabel();
 
+    /**
+     * Cria a janela da urna e prepara a votação.
+     *
+     * Recebe os candidatos disponíveis e o banco responsável por
+     * armazenar os votos. Configura as propriedades da janela,
+     * monta os componentes visuais e apresenta a primeira etapa.
+     *
+     * @param candidatos lista de candidatos disponíveis.
+     * @param banco implementação de armazenamento dos votos.
+     */
     public UrnaFrame(List<Candidato> candidatos, BancoDados banco) {
 
         this.candidatos = candidatos;
@@ -46,6 +72,12 @@ public class UrnaFrame extends JFrame {
         atualizarTela();
     }
 
+    /**
+     * Organiza os painéis principais da janela.
+     *
+     * Utiliza GridBagLayout para dividir a área entre a tela
+     * de identificação do voto e o teclado de interação.
+     */
     private void montarInterface() {
 
         JPanel principal = new JPanel(new GridBagLayout());
@@ -55,16 +87,19 @@ public class UrnaFrame extends JFrame {
 
         GridBagConstraints gbc = new GridBagConstraints();
 
+        // Configura o preenchimento vertical dos componentes.
         gbc.gridy = 0;
         gbc.fill = GridBagConstraints.BOTH;
         gbc.weighty = 1;
 
+        // A tela ocupa 60% da largura disponível.
         gbc.gridx = 0;
         gbc.weightx = 0.60;
         gbc.insets = new Insets(5, 5, 5, 10);
 
         principal.add(criarTela(), gbc);
 
+        // O teclado ocupa os 40% restantes.
         gbc.gridx = 1;
         gbc.weightx = 0.40;
         gbc.insets = new Insets(5, 5, 5, 5);
@@ -74,6 +109,14 @@ public class UrnaFrame extends JFrame {
         add(principal);
     }
 
+    /**
+     * Cria a área visual que apresenta as informações da votação.
+     *
+     * Inclui o cargo atual, os espaços destinados aos números,
+     * os dados do candidato encontrado e as mensagens de estado.
+     *
+     * @return painel que representa a tela da urna.
+     */
     private JPanel criarTela() {
 
         JPanel tela = new JPanel(new BorderLayout());
@@ -89,6 +132,7 @@ public class UrnaFrame extends JFrame {
 
         conteudo.setOpaque(false);
 
+        // Organiza os elementos verticalmente.
         conteudo.setLayout(
                 new BoxLayout(conteudo, BoxLayout.Y_AXIS)
         );
@@ -109,6 +153,7 @@ public class UrnaFrame extends JFrame {
 
         painelDigitos.setOpaque(false);
 
+        // Agrupa o texto "Número" e os campos de dígitos.
         JPanel linhaNumero = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 8, 0)
         );
@@ -122,6 +167,7 @@ public class UrnaFrame extends JFrame {
 
         mensagemLabel.setFont(new Font("Arial", Font.BOLD, 20));
 
+        // Adiciona os elementos na ordem em que aparecem na tela.
         conteudo.add(titulo);
         conteudo.add(Box.createVerticalStrut(25));
 
@@ -147,6 +193,15 @@ public class UrnaFrame extends JFrame {
         return tela;
     }
 
+    /**
+     * Cria o teclado numérico e os botões de ação.
+     *
+     * Os botões numéricos chamam adicionarDigito(). Os botões
+     * BRANCO, CORRIGE e CONFIRMA executam as ações correspondentes
+     * ao fluxo de votação.
+     *
+     * @return painel que contém os controles da urna.
+     */
     private JPanel criarTeclado() {
 
         JPanel teclado = new JPanel(new GridLayout(1, 2, 10, 0));
@@ -157,6 +212,7 @@ public class UrnaFrame extends JFrame {
 
         numeros.setOpaque(false);
 
+        // Cria os botões de 1 a 9 e associa cada um à entrada de dígito.
         for (int i = 1; i <= 9; i++) {
 
             JButton botao = new JButton(String.valueOf(i));
@@ -175,6 +231,7 @@ public class UrnaFrame extends JFrame {
             numeros.add(botao);
         }
 
+        // Espaço vazio para posicionar o botão zero na linha inferior.
         numeros.add(new JLabel());
 
         JButton zero = new JButton("0");
@@ -191,6 +248,7 @@ public class UrnaFrame extends JFrame {
         numeros.add(zero);
         numeros.add(new JLabel());
 
+        // Painel com as três ações disponíveis ao eleitor.
         JPanel acoes = new JPanel(new GridLayout(3, 1, 8, 8));
 
         acoes.setOpaque(false);
@@ -231,6 +289,17 @@ public class UrnaFrame extends JFrame {
         return teclado;
     }
 
+    /**
+     * Aplica a formatação visual padrão a um botão.
+     *
+     * Centraliza a configuração de cores, fonte, borda e cursor,
+     * evitando repetir essas propriedades em cada botão criado.
+     *
+     * @param botao componente que será estilizado.
+     * @param fundo cor de fundo do botão.
+     * @param texto cor do texto.
+     * @param tamanho tamanho da fonte.
+     */
     private void estilizarBotao(
             JButton botao,
             Color fundo,
@@ -246,6 +315,18 @@ public class UrnaFrame extends JFrame {
         botao.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
+    /**
+     * Adiciona um dígito ao número que está sendo informado.
+     *
+     * Bloqueia a entrada quando a votação terminou, quando um voto
+     * está sendo salvo ou quando o voto em branco foi selecionado.
+     * Também respeita a quantidade de dígitos exigida pelo cargo.
+     *
+     * Ao completar o número, procura um candidato correspondente
+     * e atualiza as informações exibidas na tela.
+     *
+     * @param digito dígito recebido do botão pressionado.
+     */
     private void adicionarDigito(String digito) {
 
         if (votacaoConcluida || salvando || votoBranco) {
@@ -266,6 +347,13 @@ public class UrnaFrame extends JFrame {
         }
     }
 
+    /**
+     * Procura um candidato pelo número digitado e pelo cargo atual.
+     *
+     * A busca considera os dois critérios para evitar que um número
+     * de outro cargo seja reconhecido como candidato válido.
+     * Se não houver correspondência, candidatoEncontrado permanece null.
+     */
     private void buscarCandidato() {
 
         candidatoEncontrado = null;
@@ -283,6 +371,13 @@ public class UrnaFrame extends JFrame {
         }
     }
 
+    /**
+     * Seleciona a opção de voto em branco.
+     *
+     * Limpa o número digitado e remove qualquer candidato encontrado.
+     * A ação é ignorada se a votação já terminou ou se existe
+     * uma operação de salvamento em andamento.
+     */
     private void selecionarBranco() {
 
         if (votacaoConcluida || salvando) {
@@ -298,6 +393,12 @@ public class UrnaFrame extends JFrame {
         atualizarTela();
     }
 
+    /**
+     * Limpa a entrada atual para permitir uma nova digitação.
+     *
+     * Também desfaz a seleção de voto em branco e remove
+     * o candidato anteriormente encontrado.
+     */
     private void corrigir() {
 
         if (votacaoConcluida || salvando) {
@@ -313,6 +414,16 @@ public class UrnaFrame extends JFrame {
         atualizarTela();
     }
 
+    /**
+     * Valida a entrada e solicita a confirmação do eleitor.
+     *
+     * Verifica se foi selecionado voto em branco, se o número possui
+     * a quantidade correta de dígitos e se corresponde a um candidato.
+     * Quando o número não é encontrado, apresenta a possibilidade
+     * de confirmar um voto nulo.
+     *
+     * O registro só é iniciado após a confirmação do usuário.
+     */
     private void confirmarNumero() {
 
         if (votacaoConcluida || salvando) {
@@ -357,11 +468,26 @@ public class UrnaFrame extends JFrame {
         }
     }
 
+    /**
+     * Monta o objeto Voto e inicia sua gravação no banco de dados.
+     *
+     * Determina se o voto é nominal, branco ou nulo e inclui os dados
+     * do candidato e do partido somente quando aplicável.
+     *
+     * O salvamento é executado em um SwingWorker para manter a
+     * interface responsiva. A etapa de votação só avança depois
+     * que a gravação termina com sucesso.
+     *
+     * Em caso de falha, o eleitor permanece na etapa atual.
+     *
+     * @param cargo cargo ao qual o voto confirmado pertence.
+     */
     private void registrarVoto(Cargo cargo) {
 
         TipoVoto tipo;
         String numeroVoto = numero.toString();
 
+        // Define o tipo do voto de acordo com o estado da entrada.
         if (votoBranco) {
             tipo = TipoVoto.BRANCO;
             numeroVoto = "";
@@ -371,10 +497,12 @@ public class UrnaFrame extends JFrame {
             tipo = TipoVoto.NOMINAL;
         }
 
+        // Votos brancos e nulos não possuem dados de candidato.
         Candidato candidato = tipo == TipoVoto.NOMINAL
                 ? candidatoEncontrado
                 : null;
 
+        // Cria o registro que será enviado à implementação do banco.
         Voto voto = new Voto(
                 cargo,
                 numeroVoto,
@@ -385,18 +513,33 @@ public class UrnaFrame extends JFrame {
                 candidato == null ? null : candidato.getPartido().getSigla()
         );
 
+        // Bloqueia novas ações enquanto o banco processa a gravação.
         salvando = true;
         mensagemLabel.setText("REGISTRANDO VOTO...");
         atualizarTela();
 
+        // Executa a operação de banco fora da thread da interface.
         SwingWorker<Void, Void> tarefa = new SwingWorker<>() {
 
+            /**
+             * Executa a gravação em segundo plano.
+             *
+             * @return null, pois a operação não produz um valor de retorno.
+             * @throws Exception caso o banco não consiga salvar o voto.
+             */
             @Override
             protected Void doInBackground() throws Exception {
                 banco.salvarVoto(voto);
                 return null;
             }
 
+            /**
+             * Trata o resultado da gravação na thread da interface.
+             *
+             * Se a gravação for concluída, adiciona o voto à lista local
+             * e avança para o próximo cargo. Se ocorrer uma falha,
+             * apresenta o erro e mantém a etapa atual.
+             */
             @Override
             protected void done() {
                 salvando = false;
@@ -433,6 +576,13 @@ public class UrnaFrame extends JFrame {
         tarefa.execute();
     }
 
+    /**
+     * Avança a votação para o próximo cargo.
+     *
+     * Limpa os dados da entrada atual e incrementa o índice da etapa.
+     * Quando não existem mais cargos no enum, marca a votação como
+     * concluída e apresenta a mensagem de encerramento.
+     */
     private void avancarCargo() {
 
         etapa++;
@@ -460,12 +610,22 @@ public class UrnaFrame extends JFrame {
         atualizarTela();
     }
 
+    /**
+     * Atualiza os textos e informações apresentados na interface.
+     *
+     * Considera o estado atual da votação para mostrar o cargo,
+     * os dígitos digitados, os dados do candidato ou mensagens
+     * de voto em branco, salvamento, número não encontrado
+     * e encerramento da votação.
+     */
     private void atualizarTela() {
 
+        // Limpa os dados anteriores antes de apresentar o estado atual.
         nomeLabel.setText("");
         partidoLabel.setText("");
         mensagemLabel.setText("");
 
+        // Apresenta o estado final quando todos os cargos foram votados.
         if (votacaoConcluida) {
 
             cargoLabel.setText("VOTAÇÃO ENCERRADA");
@@ -484,11 +644,13 @@ public class UrnaFrame extends JFrame {
 
         cargoLabel.setText(cargo.getDescricao().toUpperCase());
 
+        // Atualiza a quantidade de campos conforme o cargo atual.
         atualizarDigitos(
                 numero.toString(),
                 cargo.getQtdDigitos()
         );
 
+        // Apresenta a mensagem correspondente ao estado da votação.
         if (salvando) {
 
             mensagemLabel.setText("REGISTRANDO VOTO...");
@@ -520,6 +682,16 @@ public class UrnaFrame extends JFrame {
         repaint();
     }
 
+    /**
+     * Reconstrói os campos visuais utilizados para exibir os dígitos.
+     *
+     * Remove os campos anteriores e cria a quantidade necessária
+     * para o cargo atual. Os dígitos já informados são exibidos
+     * e os espaços restantes permanecem vazios.
+     *
+     * @param numero sequência de dígitos digitada até o momento.
+     * @param quantidade quantidade total de campos que devem aparecer.
+     */
     private void atualizarDigitos(String numero, int quantidade) {
 
         painelDigitos.removeAll();
@@ -555,6 +727,15 @@ public class UrnaFrame extends JFrame {
         painelDigitos.repaint();
     }
 
+    /**
+     * Retorna os votos registrados durante a execução da urna.
+     *
+     * A lista é disponibilizada como não modificável para impedir
+     * que outras partes do programa alterem diretamente os registros
+     * mantidos pela interface.
+     *
+     * @return visão não modificável da lista de votos.
+     */
     public List<Voto> getVotos() {
         return Collections.unmodifiableList(votos);
     }
