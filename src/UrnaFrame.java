@@ -4,18 +4,13 @@ import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-
-import com.google.cloud.firestore.Firestore;
-import com.google.cloud.firestore.FieldValue;
 
 public class UrnaFrame extends JFrame {
 
     private final List<Candidato> candidatos;
     private final List<Voto> votos = new ArrayList<>();
-    private final Firestore banco;
+    private final BancoDados banco;
 
     private final StringBuilder numero = new StringBuilder();
 
@@ -23,6 +18,7 @@ public class UrnaFrame extends JFrame {
 
     private boolean votoBranco = false;
     private boolean votacaoConcluida = false;
+    private boolean salvando = false;
 
     private Candidato candidatoEncontrado;
 
@@ -35,7 +31,7 @@ public class UrnaFrame extends JFrame {
     private final JLabel partidoLabel = new JLabel();
     private final JLabel mensagemLabel = new JLabel();
 
-    public UrnaFrame(List<Candidato> candidatos, Firestore banco) {
+    public UrnaFrame(List<Candidato> candidatos, BancoDados banco) {
 
         this.candidatos = candidatos;
         this.banco = banco;
@@ -252,7 +248,7 @@ public class UrnaFrame extends JFrame {
 
     private void adicionarDigito(String digito) {
 
-        if (votacaoConcluida || votoBranco) {
+        if (votacaoConcluida || salvando || votoBranco) {
             return;
         }
 
@@ -289,7 +285,7 @@ public class UrnaFrame extends JFrame {
 
     private void selecionarBranco() {
 
-        if (votacaoConcluida) {
+        if (votacaoConcluida || salvando) {
             return;
         }
 
@@ -319,40 +315,34 @@ public class UrnaFrame extends JFrame {
 
     private void confirmarNumero() {
 
-        if (votacaoConcluida) {
+        if (votacaoConcluida || salvando) {
             return;
         }
 
         Cargo cargo = Cargo.values()[etapa];
-
         String mensagem;
 
         if (votoBranco) {
-
             mensagem = "Confirma o voto em branco para "
                     + cargo.getDescricao() + "?";
 
         } else if (numero.length() != cargo.getQtdDigitos()) {
-
             JOptionPane.showMessageDialog(
                     this,
                     "Digite os " + cargo.getQtdDigitos() + " números."
             );
-
             return;
 
         } else if (candidatoEncontrado == null) {
-
-            mensagem = "Número não encontrado.\n\n"
+            mensagem = "Número não encontrado.\\n\\n"
                     + "Confirma o voto nulo?";
 
         } else {
-
             mensagem = "Candidato: " + candidatoEncontrado.getNome()
-                    + "\nPartido: " + candidatoEncontrado.getPartido().getNome()
-                    + "\nSigla: " + candidatoEncontrado.getPartido().getSigla()
-                    + "\nCargo: " + cargo.getDescricao()
-                    + "\n\nConfirma este voto?";
+                    + "\\nPartido: " + candidatoEncontrado.getPartido().getNome()
+                    + "\\nSigla: " + candidatoEncontrado.getPartido().getSigla()
+                    + "\\nCargo: " + cargo.getDescricao()
+                    + "\\n\\nConfirma este voto?";
         }
 
         int resposta = JOptionPane.showConfirmDialog(
@@ -363,89 +353,84 @@ public class UrnaFrame extends JFrame {
         );
 
         if (resposta == JOptionPane.YES_OPTION) {
-
-            try {
-
-                salvarVoto(cargo);
-
-                avancarCargo();
-
-            } catch (Exception e) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Não foi possível salvar o voto no Firebase.\n"
-                                + "O voto não foi avançado.\n\n"
-                                + e.getMessage(),
-                        "Erro ao registrar voto",
-                        JOptionPane.ERROR_MESSAGE
-                );
-
-                e.printStackTrace();
-            }
+            registrarVoto(cargo);
         }
     }
 
-    private void salvarVoto(Cargo cargo) throws Exception {
+    private void registrarVoto(Cargo cargo) {
 
         TipoVoto tipo;
         String numeroVoto = numero.toString();
 
-        Map<String, Object> dados = new HashMap<>();
-
         if (votoBranco) {
-
             tipo = TipoVoto.BRANCO;
             numeroVoto = "";
-
         } else if (candidatoEncontrado == null) {
-
             tipo = TipoVoto.NULO;
-
         } else {
-
             tipo = TipoVoto.NOMINAL;
-
-            dados.put(
-                    "nomeCandidato",
-                    candidatoEncontrado.getNome()
-            );
-
-            dados.put(
-                    "numeroCandidato",
-                    candidatoEncontrado.getNumero()
-            );
-
-            dados.put(
-                    "nomePartido",
-                    candidatoEncontrado.getPartido().getNome()
-            );
-
-            dados.put(
-                    "siglaPartido",
-                    candidatoEncontrado.getPartido().getSigla()
-            );
         }
 
-        dados.put("cargo", cargo.getDescricao());
-        dados.put("cargoCodigo", cargo.name());
-        dados.put("numeroDigitado", numeroVoto);
-        dados.put("tipoVoto", tipo.name());
+        Candidato candidato = tipo == TipoVoto.NOMINAL
+                ? candidatoEncontrado
+                : null;
 
-        dados.put(
-                "dataHora",
-                FieldValue.serverTimestamp()
+        Voto voto = new Voto(
+                cargo,
+                numeroVoto,
+                tipo,
+                candidato == null ? null : candidato.getNome(),
+                candidato == null ? null : candidato.getNumero(),
+                candidato == null ? null : candidato.getPartido().getNome(),
+                candidato == null ? null : candidato.getPartido().getSigla()
         );
 
-        banco.collection("votos")
-                .add(dados)
-                .get();
+        salvando = true;
+        mensagemLabel.setText("REGISTRANDO VOTO...");
+        atualizarTela();
 
-        votos.add(new Voto(cargo, numeroVoto, tipo));
+        SwingWorker<Void, Void> tarefa = new SwingWorker<>() {
 
-        System.out.println(
-                "Voto salvo no Firebase: " + cargo.getDescricao()
-        );
+            @Override
+            protected Void doInBackground() throws Exception {
+                banco.salvarVoto(voto);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                salvando = false;
+
+                try {
+                    get();
+                    votos.add(voto);
+
+                    System.out.println(
+                            "Voto salvo (" + banco.getClass().getSimpleName()
+                                    + "): " + cargo.getDescricao()
+                    );
+
+                    avancarCargo();
+
+                } catch (Exception e) {
+                    Throwable causa = e.getCause() != null ? e.getCause() : e;
+
+                    JOptionPane.showMessageDialog(
+                            UrnaFrame.this,
+                            "Não foi possível salvar o voto.\\n"
+                                    + "O voto não foi avançado.\\n\\n"
+                                    + causa.getMessage(),
+                            "Erro ao registrar voto",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+
+                    causa.printStackTrace();
+                    atualizarTela();
+                }
+            }
+        };
+
+        tarefa.execute();
     }
 
     private void avancarCargo() {
