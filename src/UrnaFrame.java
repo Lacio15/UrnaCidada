@@ -300,7 +300,7 @@ public class UrnaFrame extends JFrame {
 
     private void corrigir() {
 
-        if (votacaoConcluida) {
+        if (votacaoConcluida || salvando) {
             return;
         }
 
@@ -489,7 +489,11 @@ public class UrnaFrame extends JFrame {
                 cargo.getQtdDigitos()
         );
 
-        if (votoBranco) {
+        if (salvando) {
+
+            mensagemLabel.setText("REGISTRANDO VOTO...");
+
+        } else if (votoBranco) {
 
             mensagemLabel.setText("VOTO EM BRANCO");
 
