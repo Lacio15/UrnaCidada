@@ -35,5 +35,5 @@ bin/
 /dados/*.db-wal
 
 ### Credenciais Firebase ###
-*.json
-!pom.json
+*firebase*adminsdk*.json
+/credentials/
